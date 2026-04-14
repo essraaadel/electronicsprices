@@ -3,6 +3,9 @@ import pandas as pd
 import numpy as np
 import pickle
 import os
+import zipfile
+import tempfile
+from pathlib import Path
 import plotly.express as px
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
@@ -185,21 +188,35 @@ def _preprocess_raw(df: pd.DataFrame) -> pd.DataFrame:
 
 @st.cache_data
 def load_data():
-    """Try to load the processed CSV, fall back to simulated data."""
-    possible_paths = [
-        "electronics_processed.csv",
-        "DatafinitiElectronicsProductsPricingData.csv",
-        "data.csv",
-    ]
-    for p in possible_paths:
-        if os.path.exists(p):
-            try:
-                df = pd.read_csv(p, encoding="latin-1", nrows=15000)
-                df = _preprocess_raw(df)
-                if "avg_price" in df.columns and len(df) > 10:
-                    return df, True
-            except Exception:
-                pass
+    """Load the dataset from Kaggle Hub and fall back to simulated data if needed."""
+    dataset_id = "datafiniti/electronic-products-prices"
+
+    def _read_first_csv(root_path):
+        root = Path(root_path)
+        if root.is_file() and root.suffix == ".zip":
+            temp_dir = Path(tempfile.mkdtemp(prefix="kagglehub_"))
+            with zipfile.ZipFile(root, "r") as zf:
+                zf.extractall(temp_dir)
+            root = temp_dir
+        if root.is_dir():
+            csv_files = list(root.rglob("*.csv"))
+            if csv_files:
+                return pd.read_csv(csv_files[0], encoding="latin-1")
+        elif root.is_file() and root.suffix == ".csv":
+            return pd.read_csv(root, encoding="latin-1")
+        return None
+
+    try:
+        import kagglehub
+
+        dataset_path = kagglehub.dataset_download(dataset_id)
+        df = _read_first_csv(dataset_path)
+        if df is not None:
+            df = _preprocess_raw(df)
+            if "avg_price" in df.columns and len(df) > 10:
+                return df, True
+    except Exception:
+        pass
     # ── Simulated representative data from EDA results ────────
     np.random.seed(42)
     n = 3000
@@ -307,9 +324,11 @@ page = st.sidebar.radio(
 
 st.sidebar.markdown("---")
 if not real_data:
-    st.sidebar.warning("⚠️ CSV not found — showing simulated data.\nPlace your CSV in the same folder to see real stats.")
+    st.sidebar.warning(
+        "⚠️ Kaggle dataset unavailable — showing simulated data.\nInstall `kagglehub` and authorize Kaggle access to load the dataset automatically."
+    )
 else:
-    st.sidebar.success("✅ Real dataset loaded")
+    st.sidebar.success("✅ Real dataset loaded from Kaggle Hub")
 
 if artefacts:
     st.sidebar.success(f"✅ Model: **{artefacts['model_name']}**")

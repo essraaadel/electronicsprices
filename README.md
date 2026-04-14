@@ -4,7 +4,7 @@ A professional Streamlit dashboard for analyzing the Datafiniti electronics pric
 
 ## Files
 - `streamlitapp.py` — Streamlit dashboard and price predictor
-- `DatafinitiElectronicsProductsPricingData.csv` — dataset file (ignored in Git by default)
+- `DatafinitiElectronicsProductsPricingData.csv` — optional dataset file (local fallback; Kaggle Hub is preferred)
 - `model.pkl` — saved machine learning pipeline for predictions
 - `requirements.txt` — Python dependencies
 
@@ -34,6 +34,6 @@ Once deployed, the public app URL will look like:
 [![Open in Streamlit Cloud](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://share.streamlit.io/essraaadel/electronicsprices/main/streamlitapp.py)
 
 ## Notes
-- If `DatafinitiElectronicsProductsPricingData.csv` is present, the app loads real dataset statistics.
+- The app loads the Datafiniti dataset from Kaggle Hub using `kagglehub`.
+- If `kagglehub` is not installed or the dataset cannot be downloaded, the app falls back to representative sample data.
 - If `model.pkl` is present, the Price Predictor page becomes active.
-- If either file is missing, the app falls back to representative sample data and displays guidance.
